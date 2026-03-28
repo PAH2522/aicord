@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  avatarUrl     String?   @map("avatar_url")
+  status        UserStatus @default(OFFLINE)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  servers       Server[]
+  messages      Message[]
+
+  @@map("users")
+}
+
+enum UserStatus {
+  ONLINE
+  IDLE
+  DND
+  OFFLINE
+}
+
+model Server {
+  id        String    @id @default(uuid())
+  name      String
+  ownerId   String    @map("owner_id")
+  iconUrl   String?   @map("icon_url")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  owner     User      @relation(fields: [ownerId], references: [id])
+  channels  Channel[]
+
+  @@map("servers")
+}
+
+model Channel {
+  id        String    @id @default(uuid())
+  serverId  String    @map("server_id")
+  name      String
+  type      ChannelType @default(TEXT)
+  topic     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  server    Server    @relation(fields: [serverId], references: [id])
+  messages  Message[]
+
+  @@map("channels")
+}
+
+enum ChannelType {
+  TEXT
+  VOICE
+}
+
+model Message {
+  id        String    @id @default(uuid())
+  channelId String    @map("channel_id")
+  authorId  String    @map("author_id")
+  content   String
+  isAi      Boolean   @default(false) @map("is_ai")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  channel   Channel   @relation(fields: [channelId], references: [id])
+  author    User      @relation(fields: [authorId], references: [id])
+
+  @@map("messages")
+}
